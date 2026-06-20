@@ -1,0 +1,643 @@
+```html
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    
+    <!-- تنظیمات اپلیکیشن موبایل (PWA) -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="دوز آنلاین">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="theme-color" content="#0f172a">
+    
+    <title>اپلیکیشن بازی دوز آنلاین</title>
+    
+    <!-- وب مانیفست برای شناسایی به عنوان اپلیکیشن موبایل -->
+    <link rel="manifest" href="data:application/json;base64,ewogICJuYW1lIjogImRvbyB6IG9ubGluZSIsCiAgInNob3J0X25hbWUiOiAi2K/ZiNiyINii2YbZhNin24zahiIsCiAgInN0YXJ0X3VybCI6ICIuIiwKICAiZGlzcGxheSI6ICJzdGFuZGFsb25lIiwKICAiYmFja2dyb3VuZF9jb2xvciI6ICIjMGYxNzJhIiwKICAidGhlbWVfY29sb3IiOiAiIzBmMTcyYSIsCiAgIm9yaWVudGF0aW9uIjogInBvcnRyYWl0Igp9">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;700;900&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Vazirmatn', sans-serif;
+            background: radial-gradient(circle at center, #0f172a, #020617);
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .cell-glow:hover {
+            box-shadow: 0 0 15px rgba(99, 102, 241, 0.3);
+        }
+    </style>
+</head>
+<body class="min-h-screen text-gray-100 flex flex-col justify-between p-4 safe-top safe-bottom">
+
+    <!-- راهنمای نصب اپلیکیشن در موبایل -->
+    <div id="install-banner" class="hidden bg-indigo-950/90 border border-indigo-800 p-3 rounded-xl mb-4 flex justify-between items-center text-xs">
+        <div class="flex items-center gap-2">
+            <span class="text-xl">📲</span>
+            <div>
+                <p class="font-bold text-white">نصب اپلیکیشن دوز روی گوشی</p>
+                <p class="text-gray-400">برای اجرای تمام صفحه، این صفحه را به صفحه اصلی اضافه کنید.</p>
+            </div>
+        </div>
+        <button id="btn-close-banner" class="text-gray-400 hover:text-white px-2">✕</button>
+    </div>
+
+    <!-- Header -->
+    <header class="text-center py-2">
+        <h1 class="text-3xl font-black bg-clip-text text-transparent bg-gradient-to-r from-cyan-400 via-indigo-400 to-pink-400">
+            اپلیکیشن دوز آنلاین ⚔️
+        </h1>
+        <p class="text-xs text-gray-400 mt-1">بازی هم‌زمان با دوستان به صورت وب‌اپلیکیشن</p>
+    </header>
+
+    <!-- Main Container -->
+    <main class="flex-grow flex flex-col items-center justify-center max-w-4xl mx-auto w-full my-4">
+        
+        <!-- Lobby Screen -->
+        <div id="lobby-screen" class="w-full max-w-md bg-slate-900/90 backdrop-blur-md p-6 rounded-2xl border border-slate-800 shadow-2xl">
+            <!-- Loading Server -->
+            <div id="auth-loading" class="text-center py-6">
+                <div class="animate-spin rounded-full h-10 w-10 border-b-2 border-cyan-500 mx-auto mb-4"></div>
+                <p class="text-gray-400 text-sm">در حال اتصال به سرور ابری بازی...</p>
+            </div>
+
+            <!-- Game Setup -->
+            <div id="setup-panel" class="hidden space-y-5">
+                <div class="bg-slate-800/60 p-3 rounded-lg text-xs text-center border border-slate-700">
+                    <span class="text-gray-400">شناسه اختصاصی شما:</span> 
+                    <span id="my-user-id" class="font-mono text-cyan-400 ml-1"></span>
+                </div>
+
+                <div class="space-y-4">
+                    <!-- Create Room -->
+                    <div class="p-4 bg-indigo-950/40 rounded-xl border border-indigo-900/50">
+                        <h3 class="font-bold text-indigo-300 text-sm mb-1">میزبان بازی جدید شوید</h3>
+                        <p class="text-xs text-gray-400 mb-3">یک اتاق بسازید و کد آن را برای حریف بفرستید.</p>
+                        <button id="btn-create" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-bold py-2.5 px-4 rounded-lg transition-all shadow-lg shadow-indigo-600/20 active:scale-95">
+                            ایجاد اتاق دوز
+                        </button>
+                    </div>
+
+                    <div class="flex items-center justify-center my-1 text-gray-600 text-xs">
+                        <span class="border-b border-slate-800 w-full"></span>
+                        <span class="px-3">یا</span>
+                        <span class="border-b border-slate-800 w-full"></span>
+                    </div>
+
+                    <!-- Join Room -->
+                    <div class="p-4 bg-emerald-950/30 rounded-xl border border-emerald-900/30">
+                        <h3 class="font-bold text-emerald-300 text-sm mb-1">ورود به اتاق حریف</h3>
+                        <p class="text-xs text-gray-400 mb-3">کد ۴ رقمی ارسال شده توسط دوستتان را وارد کنید:</p>
+                        <div class="flex gap-2">
+                            <input id="input-room-code" type="text" placeholder="مثلاً: ABCD" class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-center font-mono uppercase tracking-widest focus:outline-none focus:ring-2 focus:ring-emerald-500 text-white text-sm flex-grow">
+                            <button id="btn-join" class="bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold py-2 px-5 rounded-lg transition-all active:scale-95">
+                                ورود
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Active Game Screen -->
+        <div id="game-screen" class="hidden w-full max-w-4xl grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+            
+            <!-- Board and States -->
+            <div class="lg:col-span-7 flex flex-col items-center space-y-4 w-full">
+                <!-- Info Header -->
+                <div class="w-full bg-slate-900/90 rounded-xl p-3 border border-slate-800 flex justify-between items-center gap-2">
+                    <div class="flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                        <span class="text-xs font-bold text-gray-300">اتاق: <span id="current-room-id" class="font-mono text-cyan-400 select-all">---</span></span>
+                    </div>
+                    <div class="flex gap-2">
+                        <button id="btn-copy-code" class="text-xs bg-slate-800 hover:bg-slate-700 text-gray-300 py-1 px-2.5 rounded border border-slate-700 transition">
+                            کپی کد 📋
+                        </button>
+                        <button id="btn-leave" class="text-xs bg-rose-950 hover:bg-rose-900 text-rose-300 py-1 px-2.5 rounded border border-rose-900 transition">
+                            خروج
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Players State Cards -->
+                <div class="w-full grid grid-cols-2 gap-3 text-center">
+                    <div id="player-x-card" class="bg-slate-900/50 p-2.5 rounded-xl border-2 border-transparent transition-all">
+                        <div class="text-lg font-black text-cyan-400">X (ضربدر)</div>
+                        <div id="player-x-name" class="text-[11px] text-gray-400 mt-0.5 truncate">در انتظار حریف...</div>
+                        <div id="player-x-status" class="text-[9px] text-yellow-500">مخابره نشده</div>
+                    </div>
+                    <div id="player-o-card" class="bg-slate-900/50 p-2.5 rounded-xl border-2 border-transparent transition-all">
+                        <div class="text-lg font-black text-pink-400">O (دایره)</div>
+                        <div id="player-o-name" class="text-[11px] text-gray-400 mt-0.5 truncate">در انتظار حریف...</div>
+                        <div id="player-o-status" class="text-[9px] text-yellow-500">مخابره نشده</div>
+                    </div>
+                </div>
+
+                <!-- Game Turn Banner -->
+                <div id="turn-banner" class="w-full text-center py-2 bg-indigo-950/30 rounded-lg border border-indigo-950 text-xs font-bold text-indigo-300">
+                    اتصال موفق... منتظر حریف آنلاین...
+                </div>
+
+                <!-- Game Board -->
+                <div class="relative bg-slate-950/70 p-4 rounded-2xl border border-slate-800/80 shadow-2xl">
+                    <div class="grid grid-cols-3 gap-3 w-72 h-72 md:w-80 md:h-80">
+                        <button data-index="0" class="game-cell flex items-center justify-center bg-slate-900 rounded-xl text-4xl md:text-5xl font-black text-gray-700 transition-all cell-glow active:scale-95 focus:outline-none"></button>
+                        <button data-index="1" class="game-cell flex items-center justify-center bg-slate-900 rounded-xl text-4xl md:text-5xl font-black text-gray-700 transition-all cell-glow active:scale-95 focus:outline-none"></button>
+                        <button data-index="2" class="game-cell flex items-center justify-center bg-slate-900 rounded-xl text-4xl md:text-5xl font-black text-gray-700 transition-all cell-glow active:scale-95 focus:outline-none"></button>
+                        <button data-index="3" class="game-cell flex items-center justify-center bg-slate-900 rounded-xl text-4xl md:text-5xl font-black text-gray-700 transition-all cell-glow active:scale-95 focus:outline-none"></button>
+                        <button data-index="4" class="game-cell flex items-center justify-center bg-slate-900 rounded-xl text-4xl md:text-5xl font-black text-gray-700 transition-all cell-glow active:scale-95 focus:outline-none"></button>
+                        <button data-index="5" class="game-cell flex items-center justify-center bg-slate-900 rounded-xl text-4xl md:text-5xl font-black text-gray-700 transition-all cell-glow active:scale-95 focus:outline-none"></button>
+                        <button data-index="6" class="game-cell flex items-center justify-center bg-slate-900 rounded-xl text-4xl md:text-5xl font-black text-gray-700 transition-all cell-glow active:scale-95 focus:outline-none"></button>
+                        <button data-index="7" class="game-cell flex items-center justify-center bg-slate-900 rounded-xl text-4xl md:text-5xl font-black text-gray-700 transition-all cell-glow active:scale-95 focus:outline-none"></button>
+                        <button data-index="8" class="game-cell flex items-center justify-center bg-slate-900 rounded-xl text-4xl md:text-5xl font-black text-gray-700 transition-all cell-glow active:scale-95 focus:outline-none"></button>
+                    </div>
+                </div>
+
+                <!-- Reset Button -->
+                <div class="w-full">
+                    <button id="btn-restart" class="hidden w-full bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold py-2 px-4 rounded-xl transition-all shadow-lg shadow-emerald-600/20">
+                        شروع مجدد بازی 🔄
+                    </button>
+                </div>
+            </div>
+
+            <!-- Chat Panel -->
+            <div class="lg:col-span-5 w-full flex flex-col bg-slate-900/90 rounded-2xl border border-slate-800 shadow-xl overflow-hidden h-[320px] lg:h-[480px]">
+                <div class="bg-slate-850 p-3 border-b border-slate-850 flex justify-between items-center">
+                    <h3 class="font-bold text-gray-200 text-xs flex items-center gap-1.5">
+                        <span>💬 چت هم‌زمان بازی</span>
+                    </h3>
+                </div>
+
+                <!-- Messages container -->
+                <div id="chat-messages" class="flex-grow p-3 space-y-2.5 overflow-y-auto flex flex-col text-xs">
+                    <div class="text-center text-[10px] text-gray-500 bg-slate-950/40 py-1 px-2.5 rounded-lg">
+                        پیام‌ها فوراً برای طرف مقابل ارسال می‌شوند.
+                    </div>
+                </div>
+
+                <!-- Chat input -->
+                <form id="chat-form" class="p-2.5 bg-slate-950/40 border-t border-slate-850 flex gap-2">
+                    <input id="chat-input" type="text" placeholder="پیام شما..." autocomplete="off" class="bg-slate-900 border border-slate-800 rounded-lg px-3 py-1.5 text-white text-xs focus:outline-none focus:ring-1 focus:ring-cyan-500 flex-grow">
+                    <button type="submit" class="bg-cyan-600 hover:bg-cyan-500 text-white font-bold px-4 py-1.5 rounded-lg transition text-xs">
+                        ارسال
+                    </button>
+                </form>
+            </div>
+
+        </div>
+
+    </main>
+
+    <!-- App Dialog Modal -->
+    <div id="custom-modal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+        <div class="bg-slate-900 border border-slate-800 w-full max-w-xs rounded-2xl p-5 shadow-2xl text-center space-y-3">
+            <div id="modal-icon" class="text-3xl">⚠️</div>
+            <h3 id="modal-title" class="text-md font-bold text-gray-100">خطا</h3>
+            <p id="modal-message" class="text-xs text-gray-400 leading-relaxed"></p>
+            <button id="modal-close" class="bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-bold py-2 px-6 rounded-lg transition-all w-full">
+                باشه
+            </button>
+        </div>
+    </div>
+
+    <!-- Web App Service Worker Setup (For PWA Offline Detection) -->
+    <script>
+        if ('serviceWorker' in navigator) {
+            // ایجاد یک سرویس ورکر سریع درون برنامه‌ای برای تایید استاندارد وب‌اپلیکیشن
+            const swCode = `self.addEventListener('fetch', function(e) {});`;
+            const blob = new Blob([swCode], {type: 'application/javascript'});
+            navigator.serviceWorker.register(URL.createObjectURL(blob));
+        }
+
+        // پدیدار کردن بنر راهنما در سیستم‌های iOS و اندروید برای اضافه کردن به صفحه اصلی
+        const isIos = () => {
+            const userAgent = window.navigator.userAgent.toLowerCase();
+            return /iphone|ipad|ipod/.test(userAgent);
+        }
+        const isInStandaloneMode = () => ('standalone' in window.navigator) && (window.navigator.standalone);
+
+        if (isIos() && !isInStandaloneMode()) {
+            document.getElementById('install-banner').classList.remove('hidden');
+        }
+
+        document.getElementById('btn-close-banner').addEventListener('click', () => {
+            document.getElementById('install-banner').classList.add('hidden');
+        });
+    </script>
+
+    <!-- Firebase SDK & Multi-Session Logic -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInWithCustomToken, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, getDoc, updateDoc, onSnapshot, collection, query, addDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Firebase Initialization
+        const firebaseConfig = JSON.parse(__firebase_config);
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+
+        let user = null;
+        let currentRoom = null;
+        let myRole = null; 
+        let unsubscribeRoom = null;
+        let unsubscribeChat = null;
+
+        // Custom Modal UI
+        function showModal(title, message, icon = "⚠️") {
+            document.getElementById('modal-title').textContent = title;
+            document.getElementById('modal-message').textContent = message;
+            document.getElementById('modal-icon').textContent = icon;
+            document.getElementById('custom-modal').classList.remove('hidden');
+        }
+
+        document.getElementById('modal-close').addEventListener('click', () => {
+            document.getElementById('custom-modal').classList.add('hidden');
+        });
+
+        // RULE 3 - Authenticate FIRST
+        const initAuth = async () => {
+            try {
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+            } catch (error) {
+                console.error("Auth error", error);
+                showModal("اتصال ناموفق", "امکان دریافت دسترسی ابری وجود ندارد. مطمئن شوید به اینترنت متصل هستید.");
+            }
+        };
+
+        onAuthStateChanged(auth, (firebaseUser) => {
+            user = firebaseUser;
+            if (user) {
+                document.getElementById('auth-loading').classList.add('hidden');
+                document.getElementById('setup-panel').classList.remove('hidden');
+                document.getElementById('my-user-id').textContent = user.uid;
+            }
+        });
+
+        initAuth();
+
+        function generateRoomCode() {
+            const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+            let code = '';
+            for (let i = 0; i < 4; i++) {
+                code += chars.charAt(Math.floor(Math.random() * chars.length));
+            }
+            return code;
+        }
+
+        // Create Room
+        document.getElementById('btn-create').addEventListener('click', async () => {
+            if (!user) return;
+            const roomCode = generateRoomCode();
+            
+            // RULE 1: STRICT PATH
+            const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'rooms', roomCode);
+
+            const initialData = {
+                roomId: roomCode,
+                playerX: user.uid,
+                playerO: null,
+                board: Array(9).fill(""),
+                turn: 'X',
+                winner: null,
+                status: 'waiting', 
+                createdAt: new Date().getTime(),
+            };
+
+            try {
+                await setDoc(roomRef, initialData);
+                joinRoomSession(roomCode, 'X');
+            } catch (err) {
+                console.error(err);
+                showModal("خطا", "ساخت اتاق با شکست مواجه شد. لطفاً دوباره تلاش کنید.");
+            }
+        });
+
+        // Join Room
+        document.getElementById('btn-join').addEventListener('click', async () => {
+            if (!user) return;
+            const codeInput = document.getElementById('input-room-code').value.trim().toUpperCase();
+            if (!codeInput) {
+                showModal("خطا", "لطفاً کد اتاق را وارد کنید.");
+                return;
+            }
+
+            const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'rooms', codeInput);
+            
+            try {
+                const roomSnap = await getDoc(roomRef);
+                if (!roomSnap.exists()) {
+                    showModal("اتاق نامعتبر", "اتاق بازی با این کد یافت نشد.");
+                    return;
+                }
+
+                const roomData = roomSnap.data();
+
+                if (roomData.playerX === user.uid) {
+                    joinRoomSession(codeInput, 'X');
+                } else if (!roomData.playerO || roomData.playerO === user.uid) {
+                    await updateDoc(roomRef, {
+                        playerO: user.uid,
+                        status: 'playing'
+                    });
+                    joinRoomSession(codeInput, 'O');
+                } else {
+                    showModal("اتاق تکمیل است", "ظرفیت اتاق ۲ بازیکن است و پر شده است.");
+                }
+
+            } catch (err) {
+                console.error(err);
+                showModal("اتصال خطا", "پایگاه داده در دسترس نیست.");
+            }
+        });
+
+        // Copy Room Code 
+        document.getElementById('btn-copy-code').addEventListener('click', () => {
+            if (!currentRoom) return;
+            const el = document.createElement('textarea');
+            el.value = currentRoom;
+            document.body.appendChild(el);
+            el.select();
+            document.execCommand('copy');
+            document.body.removeChild(el);
+            
+            showModal("کپی شد 📋", `کد بازی ${currentRoom} کپی شد. آن را برای حریف بفرستید.`, "🎮");
+        });
+
+        document.getElementById('btn-leave').addEventListener('click', () => {
+            leaveCurrentRoom();
+        });
+
+        function leaveCurrentRoom() {
+            if (unsubscribeRoom) unsubscribeRoom();
+            if (unsubscribeChat) unsubscribeChat();
+            
+            currentRoom = null;
+            myRole = null;
+            
+            document.getElementById('game-screen').classList.add('hidden');
+            document.getElementById('lobby-screen').classList.remove('hidden');
+            resetLocalCells();
+        }
+
+        // Room Sync Engine
+        function joinRoomSession(roomCode, role) {
+            currentRoom = roomCode;
+            myRole = role;
+
+            document.getElementById('lobby-screen').classList.add('hidden');
+            document.getElementById('game-screen').classList.remove('hidden');
+            document.getElementById('current-room-id').textContent = roomCode;
+
+            // RULE 1: STRICT PATH
+            const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'rooms', roomCode);
+            
+            // Sync with error callback
+            unsubscribeRoom = onSnapshot(roomRef, (snapshot) => {
+                if (snapshot.exists()) {
+                    updateGameUI(snapshot.data());
+                } else {
+                    showModal("اتاق بسته شد", "اتاق بازی غیرفعال شده است.");
+                    leaveCurrentRoom();
+                }
+            }, (error) => {
+                console.error("Snapshot error:", error);
+                showModal("خطا", "ارتباط اینترنتی شما ضعیف یا قطع شده است.");
+            });
+
+            syncChat(roomCode);
+        }
+
+        // Live Chat Logic - RULE 2: No Complex query
+        function syncChat(roomCode) {
+            const chatMessagesDiv = document.getElementById('chat-messages');
+            chatMessagesDiv.innerHTML = ""; 
+
+            // RULE 1: STRICT PATH
+            const chatCol = collection(db, 'artifacts', appId, 'public', 'data', 'rooms', roomCode, 'chats');
+            
+            unsubscribeChat = onSnapshot(chatCol, (snapshot) => {
+                let msgs = [];
+                snapshot.forEach(doc => {
+                    msgs.push({ id: doc.id, ...doc.data() });
+                });
+
+                // Rule 2 - Local Sort
+                msgs.sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0));
+
+                chatMessagesDiv.innerHTML = "";
+                msgs.forEach(msg => {
+                    const isMe = msg.senderId === user.uid;
+                    const msgBubble = document.createElement('div');
+                    msgBubble.className = `max-w-[80%] p-2 rounded-xl text-xs leading-relaxed ${
+                        isMe 
+                        ? 'bg-cyan-600 text-white self-end rounded-tl-none' 
+                        : 'bg-slate-800 text-gray-200 self-start rounded-tr-none'
+                    }`;
+                    
+                    const label = msg.senderRole === myRole ? "من" : `حریف (${msg.senderRole})`;
+                    msgBubble.innerHTML = `<span class="block text-[9px] opacity-75 font-bold mb-0.5">${label}</span>${escapeHTML(msg.text)}`;
+                    chatMessagesDiv.appendChild(msgBubble);
+                });
+
+                chatMessagesDiv.scrollTop = chatMessagesDiv.scrollHeight;
+            }, (err) => {
+                console.error("Chat sync error", err);
+            });
+        }
+
+        document.getElementById('chat-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (!user || !currentRoom) return;
+
+            const chatInput = document.getElementById('chat-input');
+            const text = chatInput.value.trim();
+            if (!text) return;
+
+            const chatCol = collection(db, 'artifacts', appId, 'public', 'data', 'rooms', currentRoom, 'chats');
+            
+            try {
+                chatInput.value = "";
+                await addDoc(chatCol, {
+                    senderId: user.uid,
+                    senderRole: myRole,
+                    text: text,
+                    timestamp: new Date().getTime()
+                });
+            } catch (err) {
+                console.error("Chat write error", err);
+            }
+        });
+
+        function escapeHTML(str) {
+            return str.replace(/[&<>'"]/g, 
+                tag => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[tag] || tag)
+            );
+        }
+
+        // UI Drawing & Win Evaluation
+        function updateGameUI(data) {
+            const cells = document.querySelectorAll('.game-cell');
+            
+            document.getElementById('player-x-name').textContent = data.playerX === user.uid ? 'من' : 'حریف آنلاین';
+            document.getElementById('player-x-status').textContent = data.playerX ? 'متصل 🟢' : 'آفلاین 🔴';
+            
+            document.getElementById('player-o-name').textContent = data.playerO === user.uid ? 'من' : 'حریف آنلاین';
+            document.getElementById('player-o-status').textContent = data.playerO ? 'متصل 🟢' : 'آفلاین 🔴';
+
+            const pXCard = document.getElementById('player-x-card');
+            const pOCard = document.getElementById('player-o-card');
+            
+            pXCard.style.borderColor = data.turn === 'X' ? '#22d3ee' : 'transparent';
+            pOCard.style.borderColor = data.turn === 'O' ? '#f472b6' : 'transparent';
+
+            data.board.forEach((val, idx) => {
+                const cell = cells[idx];
+                cell.textContent = val;
+                
+                if (val === 'X') {
+                    cell.className = "game-cell flex items-center justify-center bg-slate-900 rounded-xl text-3xl md:text-5xl font-black text-cyan-400 transition-all cell-glow cursor-default focus:outline-none";
+                } else if (val === 'O') {
+                    cell.className = "game-cell flex items-center justify-center bg-slate-900 rounded-xl text-3xl md:text-5xl font-black text-pink-400 transition-all cell-glow cursor-default focus:outline-none";
+                } else {
+                    cell.className = "game-cell flex items-center justify-center bg-slate-900 rounded-xl text-3xl md:text-5xl font-black text-gray-700 transition-all cell-glow active:scale-95 cursor-pointer focus:outline-none hover:bg-slate-800";
+                }
+            });
+
+            const turnBanner = document.getElementById('turn-banner');
+            const restartBtn = document.getElementById('btn-restart');
+
+            if (data.status === 'waiting') {
+                turnBanner.className = "w-full text-center py-2 bg-amber-950/30 rounded-lg border border-amber-900/40 text-xs font-bold text-amber-300";
+                turnBanner.textContent = "در انتظار پیوستن دوستتان به بازی هستیم...";
+                restartBtn.classList.add('hidden');
+            } else if (data.status === 'playing') {
+                restartBtn.classList.add('hidden');
+                
+                if (data.turn === myRole) {
+                    turnBanner.className = "w-full text-center py-2 bg-emerald-950/50 rounded-lg border border-emerald-900 text-xs font-bold text-emerald-300 animate-pulse";
+                    turnBanner.textContent = "نوبت شماست! خانه مورد نظر را لمس کنید.";
+                } else {
+                    turnBanner.className = "w-full text-center py-2 bg-slate-950/80 rounded-lg border border-slate-900 text-xs font-bold text-gray-400";
+                    const currentTurnRole = data.turn === 'X' ? 'ضربدر' : 'دایره';
+                    turnBanner.textContent = `نوبت حریف (${currentTurnRole}) است...`;
+                }
+            } else if (data.status === 'finished') {
+                restartBtn.classList.remove('hidden');
+                
+                if (data.winner === 'draw') {
+                    turnBanner.className = "w-full text-center py-2 bg-slate-800 rounded-lg text-xs font-bold text-gray-200";
+                    turnBanner.textContent = "نتیجه: مساوی! بازی هیجان انگیزی بود 🤝";
+                } else if (data.winner === myRole) {
+                    turnBanner.className = "w-full text-center py-2 bg-emerald-950/60 rounded-lg border border-emerald-800 text-xs font-bold text-emerald-300 shadow-md";
+                    turnBanner.textContent = "برنده شدید! شما قهرمان این بازی هستید 🏆🎖️";
+                } else {
+                    turnBanner.className = "w-full text-center py-2 bg-rose-950/50 rounded-lg border border-rose-900 text-xs font-bold text-rose-300";
+                    turnBanner.textContent = "این راند را باختید. دوباره شانس خود را امتحان کنید! 💔";
+                }
+            }
+        }
+
+        // Cell Click Handler
+        const cellButtons = document.querySelectorAll('.game-cell');
+        cellButtons.forEach(btn => {
+            btn.addEventListener('click', async () => {
+                if (!user || !currentRoom || !myRole) return;
+
+                const index = parseInt(btn.getAttribute('data-index'));
+                const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'rooms', currentRoom);
+
+                try {
+                    const roomSnap = await getDoc(roomRef);
+                    if (!roomSnap.exists()) return;
+
+                    const roomData = roomSnap.data();
+
+                    if (roomData.status !== 'playing') return;
+                    if (roomData.turn !== myRole) return; 
+                    if (roomData.board[index] !== '') return; 
+
+                    const nextBoard = [...roomData.board];
+                    nextBoard[index] = myRole;
+
+                    const gameResult = checkGameStatus(nextBoard);
+                    const updatePayload = { board: nextBoard };
+
+                    if (gameResult.winner) {
+                        updatePayload.status = 'finished';
+                        updatePayload.winner = gameResult.winner;
+                    } else {
+                        updatePayload.turn = myRole === 'X' ? 'O' : 'X';
+                    }
+
+                    await updateDoc(roomRef, updatePayload);
+
+                } catch (err) {
+                    console.error("Cell action error:", err);
+                }
+            });
+        });
+
+        // Restart Handler
+        document.getElementById('btn-restart').addEventListener('click', async () => {
+            if (!user || !currentRoom) return;
+
+            const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'rooms', currentRoom);
+            try {
+                await updateDoc(roomRef, {
+                    board: Array(9).fill(""),
+                    turn: 'X',
+                    winner: null,
+                    status: 'playing',
+                });
+            } catch (err) {
+                console.error("Restart error:", err);
+            }
+        });
+
+        function resetLocalCells() {
+            const cells = document.querySelectorAll('.game-cell');
+            cells.forEach(cell => {
+                cell.textContent = "";
+                cell.className = "game-cell flex items-center justify-center bg-slate-900 rounded-xl text-3xl md:text-5xl font-black text-gray-700 transition-all cell-glow active:scale-95 cursor-pointer focus:outline-none";
+            });
+        }
+
+        function checkGameStatus(board) {
+            const winPaths = [
+                [0, 1, 2], [3, 4, 5], [6, 7, 8], 
+                [0, 3, 6], [1, 4, 7], [2, 5, 8], 
+                [0, 4, 8], [2, 4, 6]             
+            ];
+
+            for (let path of winPaths) {
+                const [a, b, c] = path;
+                if (board[a] && board[a] === board[b] && board[a] === board[c]) {
+                    return { winner: board[a] };
+                }
+            }
+
+            if (board.every(cell => cell !== "")) {
+                return { winner: 'draw' };
+            }
+
+            return { winner: null };
+        }
+    </script>
+</body>
+</html>
+
+```
